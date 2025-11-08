@@ -11,7 +11,7 @@ const ds = store({
     title: "Untitled",
     description: "Description",
   }),
-  tags: ["draft", "idea"],
+  tags: [store("draft"), store("idea")],
   ui: store({
     locked: false,
   }),
@@ -55,7 +55,6 @@ const DataTitleDisplay = () => {
   return <p>Data title: {title}</p>;
 };
 
-// Derived display without computed API
 const FullTitleDisplay = () => {
   const docTitle = useStoreValue(documentTitleAtom);
   const dataTitle = useStoreValue(documentDataTitleAtom);
@@ -63,12 +62,41 @@ const FullTitleDisplay = () => {
   return <p>Full title: {fullTitle}</p>;
 };
 
+// Nuevo componente para cada tag
+type TagItemProps = {
+  tagStore: ReturnType<typeof store<string>>;
+  index: number;
+};
+
+const TagItem = ({ tagStore, index }: TagItemProps) => {
+  const value = useStoreValue(tagStore);
+  const locked = useStoreValue(lockedAtom);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    tagStore.set(e.target.value);
+  };
+
+  return (
+    <li>
+      <input
+        type="text"
+        value={value}
+        disabled={locked}
+        onChange={handleChange}
+      />
+      <span> (#{index + 1})</span>
+    </li>
+  );
+};
+
+// Refactor del componente de tags
 const TagsDisplay = () => {
   const tags = useStoreValue(tagsAtom);
+
   return (
     <ul>
-      {tags.map((tag) => (
-        <li key={tag}>{tag}</li>
+      {tags.map((tagStore, i) => (
+        <TagItem key={i} tagStore={tagStore} index={i} />
       ))}
     </ul>
   );
@@ -136,7 +164,9 @@ const SyncBothTitlesInput = () => {
 const AddTagButton = () => {
   const tags = useStoreValue(tagsAtom);
   return (
-    <button onClick={() => tagsAtom.set([...tags, `tag-${tags.length + 1}`])}>
+    <button
+      onClick={() => tagsAtom.set([...tags, store(`tag-${tags.length + 1}`)])}
+    >
       Add Tag
     </button>
   );
